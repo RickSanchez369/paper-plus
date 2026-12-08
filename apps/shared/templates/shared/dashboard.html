@@ -85,6 +85,7 @@ other row is either "right now" (row 2) or the dues card (row 3, D-079).
     {% if not dues.receivable.overdue_total and not dues.payable.overdue_total and not dues.receivable.cheques.items and not dues.payable.cheques.items and not out_of_stock and not sales_to_review %}
       <p>در این شاخص‌ها موردی برای اقدام پیدا نشد.</p>
     {% endif %}
+    <p>{% include "shared/_ledger_health_status.html" %}</p>
     <a class="btn btn--quiet" href="{% url 'ledger_health' %}">بررسی مغایرت دفترها</a>
   </div>
 </section>

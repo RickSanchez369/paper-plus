@@ -226,3 +226,16 @@ class InvoiceSubmission(BaseModel):
         constraints = [
             models.UniqueConstraint(fields=("actor", "kind", "token"), name="unique_invoice_submission"),
         ]
+
+
+class LedgerCheckRun(BaseModel):
+    """The latest completed reconciliation snapshot for each local business day."""
+
+    day = models.DateField(unique=True)
+    checked_at = models.DateTimeField()
+    findings = models.JSONField(default=list)
+    backup_status = models.CharField(max_length=16, default="not_checked")
+    backup_created_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-day"]

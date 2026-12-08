@@ -10,6 +10,19 @@
 </div>
 <section class="card">
   <div class="card__body">
+    <h2>وضعیت آخرین اجرای ثبت‌شده</h2>
+    <p>{% include "shared/_ledger_health_status.html" %}</p>
+    {% if saved_health.last and not saved_health.initial %}
+      <p>نسبت به گزارش قبلی: {{ saved_health.new|length|fa_number }} تازه · {{ saved_health.persistent|length|fa_number }} پابرجا · {{ saved_health.resolved|length|fa_number }} برطرف‌شده</p>
+      {% if saved_health.new %}<h3>مغایرت‌های تازه در گزارش ثبت‌شده</h3>
+      <ul>{% for item in saved_health.new|slice:":10" %}<li><a href="{{ item.url }}">{{ item.document }}</a>: {{ item.message }}</li>{% endfor %}</ul>{% endif %}
+      {% if saved_health.resolved %}<h3>مواردی که دیگر دیده نمی‌شوند</h3>
+      <ul>{% for item in saved_health.resolved|slice:":10" %}<li>{{ item.document }}: {{ item.message }}</li>{% endfor %}</ul>{% endif %}
+    {% endif %}
+  </div>
+</section>
+<section class="card">
+  <div class="card__body">
     {% if found %}
       <h2>موارد نیازمند بررسی</h2>
       <ol>

@@ -25,6 +25,7 @@ from django.views.generic import TemplateView, View
 
 from . import backup, dashboard, dates, exchange, rate_card, reports, user_activity
 from .forms import DateRangeForm, UserActivityFilterForm
+from .ledger_runs import dashboard_health
 from .audit import log_event
 from .models import AuditLog, ExchangeRate
 from .permissions import is_privileged, require_privileged
@@ -73,6 +74,7 @@ class DashboardView(DateRangeMixin, LoginRequiredMixin, TemplateView):
         })
         if is_privileged(self.request.user):
             context["sales_to_review"] = dashboard.sales_to_review(context["today"])
+            context["saved_health"] = dashboard_health()
         return context
 
 

@@ -1,0 +1,7 @@
+{% load paper %}
+{% if saved_health.state == "not_started" %}
+  هنوز گزارش روزانه‌ای ثبت نشده است.
+{% else %}
+  آخرین گزارش: {{ saved_health.last.checked_at|jalali_at }} · {{ saved_health.count|fa_number }} مغایرت · بک‌آپ: {{ saved_health.backup_label }}.
+  {% if saved_health.state == "late" %}<strong role="status">بیش از ۲۶ ساعت از آخرین اجرای ثبت‌شده گذشته است.</strong>{% endif %}
+{% endif %}

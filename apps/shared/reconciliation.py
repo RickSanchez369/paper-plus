@@ -23,6 +23,7 @@ class Finding:
     expected: int | None
     unit: str
     url: str
+    record_id: str
 
 
 def _sum_by_key(rows, key, value):
@@ -45,10 +46,10 @@ def stock_findings():
         url = reverse("inventory:detail", args=[p.pk])
         if p.booked != p.remaining:
             yield Finding("stock_vs_fifo", p.name, "دفتر انبار با ماندهٔ لایه‌های بهای تمام‌شده نمی‌خواند.",
-                          p.booked, p.remaining, "بسته", url)
+                          p.booked, p.remaining, "بسته", url, str(p.pk))
         if p.booked < 0:
             yield Finding("negative_stock", p.name, "دفتر انبار موجودی منفی دارد.",
-                          p.booked, 0, "بسته", url)
+                          p.booked, 0, "بسته", url, str(p.pk))
 
 
 def layer_findings():
@@ -66,7 +67,7 @@ def layer_findings():
             url = reverse("inventory:detail", args=[layer.product_id])
         yield Finding("fifo_layer_remaining", layer.product.name,
                       "ماندهٔ لایه با تعداد اولیه منهای برداشت‌ها نمی‌خواند.",
-                      layer.quantity_remaining, layer.quantity - layer.used, "بسته", url)
+                      layer.quantity_remaining, layer.quantity - layer.used, "بسته", url, str(layer.pk))
 
 
 def sale_findings():
@@ -81,7 +82,7 @@ def sale_findings():
         yield Finding(
             "sale_line_consumption", f"{line.invoice.invoice_number} · {line.product.name}",
             "تعداد برداشت از لایه‌های انبار با وضعیت ردیف فروش نمی‌خواند.",
-            line.consumed, line.expected, "بسته", reverse("sales:detail", args=[line.invoice_id]),
+            line.consumed, line.expected, "بسته", reverse("sales:detail", args=[line.invoice_id]), str(line.pk),
         )
 
 
@@ -99,7 +100,7 @@ def payment_findings():
         else:
             url = reverse("bank_accounts:list")
         yield Finding("payment_overallocated", str(p.pk), "جمع تخصیص‌ها از مبلغ ثبت‌شدهٔ پرداخت بیشتر است.",
-                      p.allocated, p.amount, "تومان", url)
+                      p.allocated, p.amount, "تومان", url, str(p.pk))
 
 
 def invoice_payment_findings():
@@ -118,7 +119,7 @@ def invoice_payment_findings():
         ).filter(allocated__gt=F("invoice_total")).order_by("invoice_number", "pk")
         for invoice in invoices.iterator():
             yield Finding("invoice_overpaid", invoice.invoice_number, "جمع پرداخت‌های فعال از مبلغ فاکتور بیشتر است.",
-                          invoice.allocated, invoice.invoice_total, "تومان", reverse(route, args=[invoice.pk]))
+                          invoice.allocated, invoice.invoice_total, "تومان", reverse(route, args=[invoice.pk]), str(invoice.pk))
 
 
 def cheque_findings():
@@ -141,7 +142,7 @@ def cheque_findings():
             actual = cheque.payment.amount if cheque.payment_id else 0
             expected = cheque.amount if is_cleared else 0
         yield Finding("cheque_payment_mismatch", cheque.cheque_number or str(cheque.pk),
-                      message, actual, expected, "تومان", reverse("cheques:detail", args=[cheque.pk]))
+                      message, actual, expected, "تومان", reverse("cheques:detail", args=[cheque.pk]), str(cheque.pk))
 
 
 def return_findings():
@@ -152,7 +153,7 @@ def return_findings():
         for doc in documents.iterator():
             yield Finding("return_settlement_mismatch", doc.return_number,
                           "کاهش بدهی، بستانکاری و برگشت وجه با مبلغ مرجوعی جمع نمی‌شوند.",
-                          doc.settlement, doc.total_amount, "تومان", reverse(detail, args=[doc.pk]))
+                          doc.settlement, doc.total_amount, "تومان", reverse(detail, args=[doc.pk]), str(doc.pk))
 
 
 CHECKS = (stock_findings, layer_findings, sale_findings, payment_findings,

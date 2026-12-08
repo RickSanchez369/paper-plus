@@ -8,6 +8,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView
 
+from .ledger_runs import dashboard_health
 from .permissions import require_privileged
 from .reconciliation import findings
 
@@ -27,6 +28,7 @@ class LedgerHealthView(LoginRequiredMixin, TemplateView):
         return {
             **super().get_context_data(**kwargs),
             "checked_at": timezone.now(),
+            "saved_health": dashboard_health(),
             "found": found[:self.max_findings],
             "limited": len(found) > self.max_findings,
         }
