@@ -51,9 +51,8 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     """
     Custom user, identified by mobile phone number.
 
-    Carries no role: any authenticated user may use every page. `is_superuser`
-    is the only distinction
-    left, and it gates one action (cancellation).
+    Carries no custom business role. `is_superuser` gates sensitive actions
+    such as cancelling a document or downloading a full backup.
     """
 
     phone = models.CharField(

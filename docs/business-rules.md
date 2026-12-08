@@ -117,7 +117,7 @@ environment). Full rationale for any `D-0xx`: [DECISIONS.md](DECISIONS.md)
 - D-057 Expense receipts: PDF/PNG/JPG/WebP only, content must match, max 5 MB.
 - D-058 Sign-in throttling: 5 failures per phone / 30 per IP → 15-minute lock (HTTP 429).
 - D-059 The Suppliers list has an active/inactive/all filter and search, like Customers.
-- D-060 Backup page/command (any signed-in user): one zip of data + receipts; restore only into an empty database.
+- D-060 Backup: the web page and download require an active superuser. Preparing an archive is recorded in the user activity log. The host backup command is unchanged. The archive contains data and receipts; restore only into an empty database.
 - D-061 Printed sales invoice = A4 company document with seller/buyer boxes, words, stamp-and-signature boxes; issuer from `.env`.
 - D-062 Visual identity = hostiran.net look (supersedes D-050).
 - D-064 Invoice numbers are `year/running` (e.g. 1405/0042), per type, restarting each Jalali year.

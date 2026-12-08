@@ -19,11 +19,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from django.views.generic import TemplateView, View
 
 from . import backup, dashboard, dates, exchange, rate_card, reports, user_activity
 from .forms import DateRangeForm, UserActivityFilterForm
-from .models import ExchangeRate
+from .audit import log_event
+from .models import AuditLog, ExchangeRate
+from .permissions import require_privileged
 
 
 class DateRangeMixin:
@@ -283,15 +287,21 @@ class DatePickerMonthView(LoginRequiredMixin, TemplateView):
         return context
 
 
+@method_decorator(never_cache, name="dispatch")
 class BackupView(LoginRequiredMixin, TemplateView):
     """
     Download the whole business as one zip (data + uploaded receipts).
 
-    Any signed-in user may (D-060, amended): there are no roles in this app.
+    Only an active superuser may access this page or download an archive.
     POST, not GET, so a link or a prefetch can never trigger it.
     """
 
     template_name = "shared/backup.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated:
+            require_privileged(request.user)
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -301,9 +311,20 @@ class BackupView(LoginRequiredMixin, TemplateView):
 
     def post(self, request, *args, **kwargs):
         handle = backup.build_backup()
-        return FileResponse(
-            handle,
-            as_attachment=True,
-            filename=backup.backup_filename(),
-            content_type="application/zip",
-        )
+        try:
+            response = FileResponse(
+                handle,
+                as_attachment=True,
+                filename=backup.backup_filename(),
+                content_type="application/zip",
+            )
+            # This records that the archive was prepared, not that the transfer finished.
+            log_event(
+                actor=request.user,
+                event_type=AuditLog.EventType.PREPARE_BACKUP_DOWNLOAD,
+                target=request.user,
+            )
+        except Exception:
+            handle.close()
+            raise
+        return response

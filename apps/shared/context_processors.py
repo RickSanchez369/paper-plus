@@ -5,6 +5,7 @@
 from django.conf import settings
 
 from .navigation import NAVIGATION
+from .permissions import is_privileged
 
 
 def company(request):
@@ -25,13 +26,16 @@ def navigation(request):
     if match is not None:
         current = match.namespace or (match.url_name or "")
 
+    privileged = is_privileged(getattr(request, "user", None))
+    visible_groups = tuple(g for g in NAVIGATION if privileged or not g.privileged_only)
+
     # The folded group (receivables/payables/cheques, expenses) that holds the current page
     # starts open, so the active child is visible without a click.
     open_group = next(
-        (g.label for g in NAVIGATION if any(i.match_prefix == current for i in g.items)), ""
+        (g.label for g in visible_groups if any(i.match_prefix == current for i in g.items)), ""
     )
     return {
-        "navigation": NAVIGATION,
+        "navigation": visible_groups,
         "current_section": current,
         "open_nav_group": open_group,
     }

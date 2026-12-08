@@ -161,6 +161,7 @@ TARGET_LABELS = {
     "payments.recurringexpense": "هزینهٔ ثابت",
     "products.product": "کالا",
     "inventory.inventorymovement": "کالا",
+    "users.user": "کاربر",
 }
 
 

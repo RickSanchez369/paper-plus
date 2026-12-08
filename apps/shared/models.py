@@ -67,6 +67,7 @@ class AuditLog(BaseModel):
         # rows logged before that still show a label instead of a raw key.
         RECORD_ADJUSTMENT = "record_adjustment", "ثبت اصلاح موجودی"
         CHANGE_SELLING_PRICE = "change_selling_price", "تغییر قیمت فروش"
+        PREPARE_BACKUP_DOWNLOAD = "prepare_backup_download", "آماده‌سازی دانلود پشتیبان"
 
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
