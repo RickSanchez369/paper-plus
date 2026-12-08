@@ -162,3 +162,11 @@ environment). Full rationale for any `D-0xx`: [DECISIONS.md](DECISIONS.md)
 - D-102 Remove a product (superuser, zero stock; delete if unused, else archive); sales print always one A4 sheet (zoom fallback) with colour / black-and-white radios; sidebar groups folded.
 - D-103 Brand «کاغذ پلاس» everywhere with the real logo (header, drawer, sign-in, errors, invoice, icons); the sales invoice shows the customer name only.
 - D-104 Sales print: payment + totals pinned above the signatures, row spacing by line count (always one sheet), account numbers / cheque and credit due dates in the payment rows.
+
+### Retried invoice forms
+- Each new sale or purchase form has its own submission token. Retrying the
+  same valid form opens the previously posted invoice and does not change stock
+  or cash again. Identical details in a fresh form still make a new invoice.
+- The claim and the invoice post commit together. Validation failures retain
+  the token for a corrected form; changed details cannot reuse a committed
+  token. A stale form without a token is not posted.

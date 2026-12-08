@@ -9,6 +9,8 @@ touch stock or money go through a service inside transaction.atomic").
 These views only assemble forms, call the service, and render.
 """
 
+from uuid import uuid4
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
@@ -30,6 +32,8 @@ from apps.products.models import Product
 from apps.payments.selectors import get_credit_map
 from apps.shared import dates
 from apps.shared.forms import DateRangeForm
+from apps.shared.invoice_submission import InvoiceSubmissionMixin
+from apps.shared.models import InvoiceSubmission
 from apps.shared.listing import paginate, sort_rows
 from apps.shared.permissions import is_privileged
 from apps.shared.services import display_document_number
@@ -216,7 +220,7 @@ def _empty_forms():
     }
 
 
-class SalesCreateView(LoginRequiredMixin, View):
+class SalesCreateView(LoginRequiredMixin, InvoiceSubmissionMixin, View):
     """
     The one-shot new-sale page:
     invoice + items + payment, submitted together, created and confirmed
@@ -232,9 +236,12 @@ class SalesCreateView(LoginRequiredMixin, View):
     """
 
     template_name = "sales/new.html"
+    submission_kind = InvoiceSubmission.Kind.SALE
+    submission_detail_url = "sales:detail"
 
     def get(self, request):
         context = _empty_forms()
+        context["submission_token"] = uuid4()
         # "New sale" from a customer page arrives with ?customer=<pk>; an unknown or inactive id is ignored.
         pre = request.GET.get("customer", "")
         if pre:
@@ -244,17 +251,17 @@ class SalesCreateView(LoginRequiredMixin, View):
                 form.initial["customer"] = valid.pk
         return render(request, self.template_name, context)
 
-    def post(self, request):
+    def submit_invoice(self, request, *, submission, submission_token, status=200, submission_error=None):
         invoice_form = SaleInvoiceForm(request.POST)
         # Blank line prices are filled from the product by the unit typed (D-100).
         item_formset = SaleItemFormSet(request.POST, prefix="items")
         payment_formset = SalesPaymentEntryFormSet(request.POST, prefix="payments")
 
-        forms_valid = invoice_form.is_valid() and item_formset.is_valid()
+        forms_valid = submission is not None and invoice_form.is_valid() and item_formset.is_valid()
         full_payment = forms_valid and invoice_form.is_full_payment
         if forms_valid and not full_payment:
             forms_valid = payment_formset.is_valid()
-        error = None
+        error = submission_error
         if forms_valid:
             try:
                 with transaction.atomic():
@@ -286,6 +293,8 @@ class SalesCreateView(LoginRequiredMixin, View):
                             entry.save()
 
                     invoice, _ = confirm_sale(invoice, request.user)
+                    submission.invoice_id = invoice.pk
+                    submission.save(update_fields=["invoice_id", "updated_at"])
             except ValidationError as exc:
                 error = "؛ ".join(exc.messages)
             else:
@@ -297,11 +306,12 @@ class SalesCreateView(LoginRequiredMixin, View):
             "item_formset": item_formset,
             "payment_formset": payment_formset,
             "error": error,
+            "submission_token": submission_token,
             "quick_customer_form": QuickCustomerForm(),
             "quick_customer_url": reverse("customers:quick_new"),
             "party_credits": get_credit_map(Customer),
         }
-        return render(request, self.template_name, context)
+        return render(request, self.template_name, context, status=status)
 
 
 class SalesDetailView(LoginRequiredMixin, DetailView):

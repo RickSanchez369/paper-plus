@@ -18,7 +18,7 @@ from apps.inventory.selectors import get_total_inventory_value
 from apps.partners.models import Customer, Supplier
 from apps.payments.models import BankAccount, Expense, Payment
 from apps.payments.selectors import get_bank_account_balance
-from tools.qa.qa_lib import TODAY_J
+from tools.qa.qa_lib import TODAY_J, post_invoice
 from apps.payments.services import cancel_expense, record_expense
 from apps.products.models import Product
 from apps.purchasing.models import PurchaseInvoice
@@ -127,7 +127,7 @@ try:
             for i, (p, q, price) in enumerate(items):
                 d.update({f"items-{i}-product": str(p.pk), f"items-{i}-packs": str(q), f"items-{i}-unit_price": str(price)})
             d.update(extra)
-            return c.post(url, d)
+            return post_invoice(c, url, d)
 
         r = post("/purchasing/new/", [(pa, 7, 999_001), (pb, 3, 12_345)], {"supplier": str(sup.pk), "transfer_account": str(acct.pk), "use_transfer": "on"})
         check("purchase created", r.status_code == 302)

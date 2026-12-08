@@ -105,7 +105,7 @@ def scenarios(h):
     d = {"supplier": str(sup.pk), "invoice_date": TODAY_J, "payment_mode": "full", "transfer_account": str(acct.pk), "use_transfer": "on"}
     d.update(h._rows("items", [{"product": "", "packs": "", "unit_price": ""}, {"product": str(b.pk), "packs": "2", "unit_price": "10"}]))
     d.update(h._rows("payments", []))
-    r = h.c.post("/purchasing/new/", d)
+    r = post_invoice(h.c, "/purchasing/new/", d)
     check("P14 an untouched blank row next to a valid one is ignored", r.status_code == 302, r.status_code)
 
     bad_qty = ["0", "-3", "abc", "1.5", "", "  ", str(10**12), "٣"]  # last one: an Arabic-Indic digit
@@ -138,10 +138,10 @@ def scenarios(h):
         check(f"P17 {label} supplier rejected", r.status_code == 200 and n_inv() == c0)
     d = {"supplier": "not-a-uuid", "invoice_date": TODAY_J, "payment_mode": "full", "transfer_account": str(acct.pk), "use_transfer": "on"}
     d.update(h._rows("items", [{"product": str(a.pk), "packs": "1", "unit_price": "1"}])); d.update(h._rows("payments", []))
-    r = h.c.post("/purchasing/new/", d)
+    r = post_invoice(h.c, "/purchasing/new/", d)
     check("P17 malformed supplier id rejected (no 500)", r.status_code == 200 and n_inv() == c0, r.status_code)
     d["supplier"] = "00000000-0000-0000-0000-000000000000"
-    r = h.c.post("/purchasing/new/", d)
+    r = post_invoice(h.c, "/purchasing/new/", d)
     check("P17 unknown supplier id rejected", r.status_code == 200 and n_inv() == c0)
 
     ghost = Product(pk="00000000-0000-0000-0000-0000000000aa", name="x")
@@ -180,9 +180,9 @@ def scenarios(h):
     for total in ("-1", "abc", "100000", ""):
         d = {"supplier": str(sup.pk), "invoice_date": TODAY_J, "payment_mode": "full", "transfer_account": str(acct.pk), "use_transfer": "on",
              "items-TOTAL_FORMS": total, "items-INITIAL_FORMS": 0, "payments-TOTAL_FORMS": 0, "payments-INITIAL_FORMS": 0}
-        r = h.c.post("/purchasing/new/", d)
+        r = post_invoice(h.c, "/purchasing/new/", d)
         check(f"P23 tampered TOTAL_FORMS='{total}' does not crash", r.status_code in (200, 400), r.status_code)
-    r = h.c.post("/purchasing/new/", {})
+    r = post_invoice(h.c, "/purchasing/new/", {})
     check("P23 an empty POST does not crash", r.status_code in (200, 400), r.status_code)
 
     # ---------------------------------------------------------------- FIFO & multi-line

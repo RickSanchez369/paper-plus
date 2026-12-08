@@ -13,6 +13,7 @@ import datetime
 import random
 import re
 import string
+import uuid
 
 import jdatetime
 from django.db import transaction
@@ -71,6 +72,10 @@ def has(resp, needle):
     body = text(resp)
     return needle in body or digits_fa(needle) in body
 
+
+
+def post_invoice(client, path, data):
+    return client.post(path, {"submission_token": str(uuid.uuid4()), **data})
 
 
 def tick_methods(d):
@@ -145,7 +150,7 @@ class Harness:
         d.update(self._rows("items", [self.item_row(*i) if not isinstance(i, dict) else i for i in items]))
         d.update(self._rows("payments", list(payments)))
         d.update(extra or {})
-        return (client or self.c).post("/sales/new/", tick_methods(d))
+        return post_invoice(client or self.c, "/sales/new/", tick_methods(d))
 
     def post_purchase(self, supplier, items, mode="full", account=None, payments=(), date=TODAY_J,
                       supplier_invoice="", client=None, extra=None, credit_due=TODAY_J):
@@ -157,7 +162,7 @@ class Harness:
         d.update(self._rows("items", [self.item_row(*i) if not isinstance(i, dict) else i for i in items]))
         d.update(self._rows("payments", list(payments)))
         d.update(extra or {})
-        return (client or self.c).post("/purchasing/new/", tick_methods(d))
+        return post_invoice(client or self.c, "/purchasing/new/", tick_methods(d))
 
     def clear_cheque(self, ch, account="cheque", client=None):
         """POST the clear form. account: "cheque" (its own account, else cash),

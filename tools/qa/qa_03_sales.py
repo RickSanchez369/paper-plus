@@ -115,7 +115,7 @@ def scenarios(h):
     d = {"customer": str(cust.pk), "invoice_date": TODAY_J, "discount_amount": "", "payment_mode": "full", "transfer_account": str(acct.pk), "use_transfer": "on"}
     d.update(h._rows("items", [{"product": str(a.pk), "packs": "1", "unit_price": ""}]))
     d.update(h._rows("payments", []))
-    r = h.c.post("/sales/new/", d)
+    r = post_invoice(h.c, "/sales/new/", d)
     check("S21 a blank price falls back to the product's selling price", r.status_code == 302 and last(cust).items.get().unit_price == 1000, r.status_code)
     r = h.post_sale(cust, [(a, 1, 0)], account=acct)
     check("S22 a zero price is refused (D-097; a gift goes in at 1 Toman)", r.status_code == 200)
@@ -218,9 +218,9 @@ def scenarios(h):
     for total in ("-1", "abc", "100000", ""):
         d = {"customer": str(cust.pk), "invoice_date": TODAY_J, "payment_mode": "full", "transfer_account": str(acct.pk), "use_transfer": "on",
              "items-TOTAL_FORMS": total, "items-INITIAL_FORMS": 0, "payments-TOTAL_FORMS": 0, "payments-INITIAL_FORMS": 0}
-        r = h.c.post("/sales/new/", d)
+        r = post_invoice(h.c, "/sales/new/", d)
         check(f"S37 tampered TOTAL_FORMS '{total}' no crash", r.status_code in (200, 400), r.status_code)
-    r = h.c.post("/sales/new/", {})
+    r = post_invoice(h.c, "/sales/new/", {})
     check("S37 empty POST no crash", r.status_code in (200, 400))
     r = h.post_sale(cust, [(a, 1, 10)], account=acct, mode="zzz")
     check("S37 unknown payment mode rejected", r.status_code == 200)

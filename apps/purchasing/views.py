@@ -13,6 +13,8 @@ main <form>, and a required ChoiceField with no model-level default
 getting Django's own English blank option.
 """
 
+from uuid import uuid4
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
@@ -37,6 +39,8 @@ from apps.products.models import Product
 from apps.payments.selectors import get_credit_map
 from apps.shared import dates
 from apps.shared.forms import DateRangeForm
+from apps.shared.invoice_submission import InvoiceSubmissionMixin
+from apps.shared.models import InvoiceSubmission
 from apps.shared.listing import paginate, sort_rows
 from apps.shared.permissions import is_privileged
 from apps.shared.utils import format_toman
@@ -220,7 +224,7 @@ def _empty_forms():
     }
 
 
-class PurchaseCreateView(LoginRequiredMixin, View):
+class PurchaseCreateView(LoginRequiredMixin, InvoiceSubmissionMixin, View):
     """
     The one-shot new-purchase page -- mirrors sales.views.SalesCreateView.
     No discount field to clean. Payment mode as on sales (D-053): full
@@ -229,9 +233,12 @@ class PurchaseCreateView(LoginRequiredMixin, View):
     """
 
     template_name = "purchasing/new.html"
+    submission_kind = InvoiceSubmission.Kind.PURCHASE
+    submission_detail_url = "purchasing:detail"
 
     def get(self, request):
         context = _empty_forms()
+        context["submission_token"] = uuid4()
         # "New purchase" from a supplier page arrives with ?supplier=<pk>; an unknown or inactive id is ignored.
         pre = request.GET.get("supplier", "")
         if pre:
@@ -241,16 +248,16 @@ class PurchaseCreateView(LoginRequiredMixin, View):
                 form.initial["supplier"] = valid.pk
         return render(request, self.template_name, context)
 
-    def post(self, request):
+    def submit_invoice(self, request, *, submission, submission_token, status=200, submission_error=None):
         invoice_form = PurchaseInvoiceForm(request.POST)
         item_formset = PurchaseItemFormSet(request.POST, prefix="items")
         payment_formset = PurchasePaymentEntryFormSet(request.POST, prefix="payments")
 
-        forms_valid = invoice_form.is_valid() and item_formset.is_valid()
+        forms_valid = submission is not None and invoice_form.is_valid() and item_formset.is_valid()
         full_payment = forms_valid and invoice_form.is_full_payment
         if forms_valid and not full_payment:
             forms_valid = payment_formset.is_valid()
-        error = None
+        error = submission_error
         if forms_valid:
             try:
                 with transaction.atomic():
@@ -276,6 +283,8 @@ class PurchaseCreateView(LoginRequiredMixin, View):
                             entry.save()
 
                     invoice = confirm_purchase(invoice, request.user)
+                    submission.invoice_id = invoice.pk
+                    submission.save(update_fields=["invoice_id", "updated_at"])
             except ValidationError as exc:
                 error = "؛ ".join(exc.messages)
             else:
@@ -287,13 +296,14 @@ class PurchaseCreateView(LoginRequiredMixin, View):
             "item_formset": item_formset,
             "payment_formset": payment_formset,
             "error": error,
+            "submission_token": submission_token,
             "quick_supplier_form": QuickSupplierForm(),
             "quick_supplier_url": reverse("purchasing:quick_supplier"),
             "party_credits": get_credit_map(Supplier),
             "quick_product_form": QuickProductForm(auto_id=QUICK_PRODUCT_AUTO_ID),
             "quick_product_url": reverse("purchasing:quick_product"),
         }
-        return render(request, self.template_name, context)
+        return render(request, self.template_name, context, status=status)
 
 
 class PurchaseDetailView(LoginRequiredMixin, DetailView):

@@ -54,6 +54,7 @@ field; see STATE.md commit 6d4521a). The new-product form lives in a
 
 <form method="post" id="purchase-form" novalidate>
   {% csrf_token %}
+  <input type="hidden" name="submission_token" value="{{ submission_token }}">
 
   <div class="card">
     <div class="card__body">
