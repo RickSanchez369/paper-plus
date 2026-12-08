@@ -75,12 +75,10 @@ def kpi_cards():
     def _figures(start, end):
         sales = reports.sales_total(start, end)
         purchases = reports.purchases_total(start, end)
-        expenses = reports.expenses_total(start, end)
-        gross = reports.gross_profit(start, end)
-        # Same definition as reports.summary_cards: what the goods actually sold cost (FIFO).
+        profit = reports.profit_totals(start, end)
         return {
-            "sales": sales, "purchases": purchases, "expenses": expenses,
-            "cogs": sales - gross, "net_profit": gross - expenses,
+            "sales": sales, "purchases": purchases, "expenses": profit.expenses,
+            "cogs": sales - profit.gross, "net_profit": profit.net,
         }
 
     prev_start, prev_end, prev_month, span = _prev_month_span(jalali_today)

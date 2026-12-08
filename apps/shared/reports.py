@@ -12,6 +12,7 @@ last month's true numbers, not today's.
 """
 
 import datetime
+from dataclasses import dataclass
 
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Sum
@@ -112,6 +113,28 @@ def purchase_returns_loss(start, end):
     return sum(r.lost_freight for r in returns)
 
 
+@dataclass(frozen=True)
+class ProfitTotals:
+    gross: int
+    expenses: int
+    sales_return_profit: int
+    purchase_return_freight: int
+
+    @property
+    def net(self):
+        return self.gross - self.expenses - self.sales_return_profit - self.purchase_return_freight
+
+
+def profit_totals(start, end):
+    """Shared dated profit breakdown for the dashboard and financial reports."""
+    return ProfitTotals(
+        gross=gross_profit(start, end),
+        expenses=expenses_total(start, end),
+        sales_return_profit=returns_profit(start, end),
+        purchase_return_freight=purchase_returns_loss(start, end),
+    )
+
+
 def summary_cards(start, end):
     """The five headline cards, each with its % change vs. the equal-length
     prior period -- everything computed live, twice (this period, the one
@@ -120,36 +143,30 @@ def summary_cards(start, end):
 
     sales = sales_total(start, end)
     purchases = purchases_total(start, end)
-    expenses = expenses_total(start, end)
-    gross = gross_profit(start, end)
     sales_back = sales_returns_total(start, end)
-    profit_back = returns_profit(start, end)
-    freight_lost = purchase_returns_loss(start, end)
-    net = gross - profit_back - freight_lost - expenses
+    profit = profit_totals(start, end)
 
     prev_sales = sales_total(prev_start, prev_end)
     prev_purchases = purchases_total(prev_start, prev_end)
-    prev_expenses = expenses_total(prev_start, prev_end)
-    prev_gross = gross_profit(prev_start, prev_end)
-    prev_net = prev_gross - returns_profit(prev_start, prev_end) - purchase_returns_loss(prev_start, prev_end) - prev_expenses
+    prev_profit = profit_totals(prev_start, prev_end)
 
     return {
         "sales": {"value": sales, "change": pct_change(sales, prev_sales)},
         "purchases": {"value": purchases, "change": pct_change(purchases, prev_purchases)},
-        "expenses": {"value": expenses, "change": pct_change(expenses, prev_expenses)},
-        "gross_profit": {"value": gross, "change": pct_change(gross, prev_gross)},
-        "net_profit": {"value": net, "change": pct_change(net, prev_net)},
+        "expenses": {"value": profit.expenses, "change": pct_change(profit.expenses, prev_profit.expenses)},
+        "gross_profit": {"value": profit.gross, "change": pct_change(profit.gross, prev_profit.gross)},
+        "net_profit": {"value": profit.net, "change": pct_change(profit.net, prev_profit.net)},
         # D-089: returns are booked on their own date and shown beside sales, never netted into them.
         "sales_returns": {"value": sales_back},
-        "returns_profit": {"value": profit_back},
+        "returns_profit": {"value": profit.sales_return_profit},
         "purchase_returns": {"value": purchase_returns_total(start, end)},
-        "purchase_returns_loss": {"value": freight_lost},
+        "purchase_returns_loss": {"value": profit.purchase_return_freight},
         # Sales after what customers brought back (D-101): the headline sales figure itself stays gross.
         "net_sales": {"value": sales - sales_back},
         # What the goods that were actually sold cost (FIFO). Not the
         # period's purchases: those only fill the shelf, and cost nothing
         # until the goods leave it.
-        "cogs": sales - gross,
+        "cogs": sales - profit.gross,
     }
 
 
