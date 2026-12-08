@@ -5,6 +5,7 @@
 from django.urls import path
 
 from .ledger_health import LedgerHealthView
+from .profit_trace import ProfitTraceView
 from .views import (
     BackupView,
     DashboardView,
@@ -30,6 +31,7 @@ backup_patterns = ([
 
 reports_patterns = ([
     path("", ReportsView.as_view(), name="index"),
+    path("profit-trace/", ProfitTraceView.as_view(), name="profit_trace"),
 ], "reports")
 
 user_activity_patterns = ([

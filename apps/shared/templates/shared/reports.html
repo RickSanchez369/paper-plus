@@ -82,6 +82,7 @@ this range alone.
     <span class="stat-card__label">سود خالص</span>
     <span class="stat-card__value num{% if cards.net_profit.value < 0 %} is-loss{% endif %}">{{ cards.net_profit.value|toman_split }}</span>
     <a class="stat-card__more no-print" href="#profit-how">چطور حساب شد؟ ↓</a>
+    {% if request.user.is_superuser %}<a class="stat-card__more no-print" href="{% url 'reports:profit_trace' %}{% if range_qs %}?{{ range_qs }}{% endif %}">سندهای پشت این عدد</a>{% endif %}
     {% include "shared/_profit_compare.html" with card=cards.net_profit %}
   </div>
   {% if cards.sales_returns.value or cards.purchase_returns.value %}

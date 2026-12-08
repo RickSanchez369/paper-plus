@@ -62,7 +62,7 @@ other row is either "right now" (row 2) or the dues card (row 3, D-079).
   </div>
 {% endif %}
 
-{% if out_of_stock %}
+{% if out_of_stock and not request.user.is_superuser %}
   {# A stock-out is also "what needs action today"; it used to be visible only after opening the inventory page. #}
   <a class="alert-strip alert-strip--stock" href="{% url 'inventory:list' %}?stock=out">
     <span><strong class="num">{{ out_of_stock|fa_number }}</strong> کالا ناموجود است</span>
@@ -70,7 +70,24 @@ other row is either "right now" (row 2) or the dues card (row 3, D-079).
 {% endif %}
 
 {% if request.user.is_superuser %}
-  <a class="btn btn--quiet" href="{% url 'ledger_health' %}">بررسی مغایرت دفترها</a>
+<section class="card" aria-labelledby="owner-action-title">
+  <div class="card__body">
+    <h2 id="owner-action-title">اقدام امروز</h2>
+    <ul>
+      {% if dues.receivable.overdue_total %}<li><a href="#dues-receivable">مطالبات معوق</a>: {{ dues.receivable.overdue_total|toman }}</li>{% endif %}
+      {% if dues.payable.overdue_total %}<li><a href="#dues-payable">بدهی معوق</a>: {{ dues.payable.overdue_total|toman }}</li>{% endif %}
+      {% if dues.receivable.cheques.items or dues.payable.cheques.items %}<li><a href="#dues">چک‌های معوق و سررسید نزدیک</a></li>{% endif %}
+      {% if out_of_stock %}<li><a href="{% url 'inventory:list' %}?stock=out">{{ out_of_stock|fa_number }} کالای ناموجود</a></li>{% endif %}
+      {% for sale in sales_to_review %}
+        <li><a href="{{ sale.url }}">فروش {{ sale.number }}</a> · سود ناخالص {{ sale.profit|toman }} (۷ روز اخیر)</li>
+      {% endfor %}
+    </ul>
+    {% if not dues.receivable.overdue_total and not dues.payable.overdue_total and not dues.receivable.cheques.items and not dues.payable.cheques.items and not out_of_stock and not sales_to_review %}
+      <p>در این شاخص‌ها موردی برای اقدام پیدا نشد.</p>
+    {% endif %}
+    <a class="btn btn--quiet" href="{% url 'ledger_health' %}">بررسی مغایرت دفترها</a>
+  </div>
+</section>
 {% endif %}
 <h2 class="section-label">عملکرد · این ماه و امروز</h2>
 <p class="field__hint">بازهٔ مقایسه: {{ kpi.comparison_current_range.0|jalali }} تا {{ kpi.comparison_current_range.1|jalali }} در برابر {{ kpi.comparison_previous_range.0|jalali }} تا {{ kpi.comparison_previous_range.1|jalali }}</p>

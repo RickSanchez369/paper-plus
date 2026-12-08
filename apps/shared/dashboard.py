@@ -7,6 +7,7 @@ worse than showing none.
 """
 
 import datetime
+from heapq import nsmallest
 
 from django.db.models import Q
 from django.urls import reverse
@@ -223,3 +224,20 @@ def dues_overview(days=DUES_WINDOW_DAYS):
 def recent_activity(limit=10):
     """The latest N events, all users."""
     return user_activity.get_recent_activity(limit=limit)
+
+def sales_to_review(today, *, days=7, limit=3):
+    """Recent loss-making or break-even sales, worst first; never edits them."""
+    start = today - datetime.timedelta(days=days - 1)
+    invoices = reports.profit_sales(start, today).iterator(chunk_size=100)
+
+    def candidates():
+        for invoice in invoices:
+            profit = invoice.profit
+            if profit <= 0:
+                yield {
+                    "number": invoice.invoice_number,
+                    "profit": profit,
+                    "url": reverse("sales:detail", args=[invoice.pk]),
+                }
+
+    return nsmallest(limit, candidates(), key=lambda row: (row["profit"], row["number"]))

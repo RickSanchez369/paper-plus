@@ -76,18 +76,22 @@ def purchases_total(start, end):
     )
 
 
+def profit_expenses(start, end):
+    return Expense.objects.filter(cancelled_at__isnull=True, expense_date__gte=start, expense_date__lte=end)
+
+
 def expenses_total(start, end):
-    return Expense.objects.filter(
-        cancelled_at__isnull=True, expense_date__gte=start, expense_date__lte=end,
-    ).aggregate(total=Sum("amount"))["total"] or 0
+    return profit_expenses(start, end).aggregate(total=Sum("amount"))["total"] or 0
+
+
+def profit_sales(start, end):
+    return SalesInvoice.objects.filter(
+        status=SalesInvoice.Status.CONFIRMED, invoice_date__gte=start, invoice_date__lte=end,
+    ).prefetch_related("items__consumptions__layer")
 
 
 def gross_profit(start, end):
-    return sum(
-        invoice.profit for invoice in SalesInvoice.objects.filter(
-            status=SalesInvoice.Status.CONFIRMED, invoice_date__gte=start, invoice_date__lte=end,
-        ).prefetch_related("items__consumptions__layer")
-    )
+    return sum(invoice.profit for invoice in profit_sales(start, end))
 
 
 def sales_returns_total(start, end):
@@ -103,9 +107,7 @@ def returns_profit(start, end):
     back to the shelf (damaged goods put nothing back, D-101). Cancelled returns count for nothing."""
     from apps.returns.models import SalesReturn
 
-    returns = SalesReturn.objects.filter(
-        return_date__gte=start, return_date__lte=end, status="active").prefetch_related("items")
-    return sum(r.profit_given_back for r in returns)
+    return sum(r.profit_given_back for r in profit_returns(SalesReturn, start, end))
 
 
 def purchase_returns_total(start, end):
@@ -120,9 +122,13 @@ def purchase_returns_loss(start, end):
     """Freight lost on goods sent back to suppliers: shelf value taken off beyond the goods price refunded (D-101)."""
     from apps.returns.models import PurchaseReturn
 
-    returns = PurchaseReturn.objects.filter(
-        return_date__gte=start, return_date__lte=end, status="active").prefetch_related("items")
-    return sum(r.lost_freight for r in returns)
+    return sum(r.lost_freight for r in profit_returns(PurchaseReturn, start, end))
+
+
+def profit_returns(model, start, end):
+    return model.objects.filter(
+        return_date__gte=start, return_date__lte=end, status="active",
+    ).prefetch_related("items")
 
 
 @dataclass(frozen=True)

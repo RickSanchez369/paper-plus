@@ -37,8 +37,11 @@ def scenarios(h):
 
     # ---------------------------------------------------------------- dashboard stock alert
     r = h.c.get("/")
-    check("ML06 a stock-out shows the amber alert strip linking to the filtered list",
-          r.status_code == 200 and "alert-strip--stock" in text(r) and "/inventory/?stock=out" in text(r))
+    check("ML06 the owner action list links stock-outs to the filtered inventory",
+          r.status_code == 200 and "owner-action-title" in text(r) and "/inventory/?stock=out" in text(r))
+    worker = h.cu.get("/")
+    check("ML06 staff retain the amber stock-out link",
+          worker.status_code == 200 and "alert-strip--stock" in text(worker) and "/inventory/?stock=out" in text(worker))
     h.product(name="QA-ML-IN", stock=5, cost=100)
     r2 = h.c.get("/inventory/", {"stock": "out"})
     check("ML07 the linked list shows the out-of-stock product", has(r2, q.name))

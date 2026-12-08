@@ -14,7 +14,7 @@
     <p>تاریخ: {{ document_date|jalali }}</p>
     <ul>
       {% for row in rows %}
-        <li>{{ row.name }}: {{ row.quantity|fa_number }} بسته{% if is_return %}، اثر انبار {{ row.stock|fa_number }} بسته، ارزش {{ row.amount|toman }}{% else %} × {{ row.unit_price|toman }}، جمع {{ row.amount|toman }}{% endif %}</li>
+        <li>{{ row.name }}: {{ row.quantity|fa_number }} بسته{% if is_return %}، اثر انبار {{ row.stock|fa_number }} بسته، ارزش {{ row.amount|toman }}{% else %}{% if row.cartons %} ({{ row.cartons|fa_number }} کارتن × {{ row.carton_price|toman }}{% if row.loose_packs %} و {{ row.loose_packs|fa_number }} بسته × {{ row.unit_price|toman }}{% endif %}){% else %} × {{ row.unit_price|toman }}{% endif %}، جمع {{ row.amount|toman }}{% endif %}</li>
       {% endfor %}
     </ul>
     <dl>

@@ -1,0 +1,35 @@
+{% extends "shared/base.html" %}
+{% load paper %}
+{% block title %}ردیابی سود خالص{% endblock %}
+{% block header %}ردیابی سود خالص{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>ردیابی سود خالص</h1>
+  <p>{{ date_range.0|jalali }} تا {{ date_range.1|jalali }} · مقایسه با {{ prev_range.0|jalali }} تا {{ prev_range.1|jalali }}</p>
+  <p>سود خالص این بازه: <strong>{{ net|toman }}</strong> · بازهٔ قبل: {{ previous_net|toman }}</p>
+  {% if driver %}<p>بیشترین تغییر بین دسته‌ها: {{ driver.label }}، {% if driver.delta > 0 %}+{% endif %}{{ driver.delta|toman }}.</p>{% endif %}
+  <a href="{% url 'reports:index' %}?{{ range_query }}">بازگشت به گزارش مالی همین بازه</a>
+</div>
+<section class="card">
+  <div class="card__body">
+    <h2>اثر هر دسته روی سود</h2>
+    <ul>
+    {% for change in changes %}
+      <li>{{ change.label }}: {{ change.current|toman }} · تغییر نسبت به بازهٔ قبل: {% if change.delta > 0 %}+{% endif %}{{ change.delta|toman }}</li>
+    {% endfor %}
+    </ul>
+    <h2>سندهای داخل محاسبه</h2>
+    {% if rows %}
+      <ol>
+      {% for row in rows %}
+        <li>{{ row.item.date|jalali }} · {{ row.label }} · <a href="{{ row.item.url }}">{{ row.item.document }}</a> · {% if row.item.amount > 0 %}+{% endif %}{{ row.item.amount|toman }}</li>
+      {% endfor %}
+      </ol>
+      {% if page_obj.has_previous %}<a href="?{{ range_query }}&amp;page={{ page_obj.previous_page_number }}">صفحهٔ قبل</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?{{ range_query }}&amp;page={{ page_obj.next_page_number }}">صفحهٔ بعد</a>{% endif %}
+    {% else %}
+      <p>در این بازه سندی در محاسبهٔ سود نیست.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

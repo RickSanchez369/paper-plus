@@ -21,7 +21,8 @@ def check_invoice_review(request, invoice, submission, *, purchase=False):
     paid = invoice.paid_amount
     rows = [
         {"name": line.product.name, "product": str(line.product_id),
-         "quantity": line.quantity, "unit_price": line.unit_price, "amount": line.line_total}
+         "quantity": line.quantity, "cartons": line.cartons, "carton_price": line.carton_price,
+         "loose_packs": line.loose_packs, "unit_price": line.unit_price, "amount": line.line_total}
         for line in invoice.items.select_related("product").order_by("product_id")
     ]
     amounts = {

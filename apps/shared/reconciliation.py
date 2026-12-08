@@ -104,13 +104,17 @@ def payment_findings():
 
 def invoice_payment_findings():
     allocations = PaymentAllocation.objects.filter(reversal_payment__isnull=True)
+    # A priced carton is not necessarily pack price multiplied by its size.
+    line_total = F("cartons") * F("carton_price") + (
+        F("quantity") - F("cartons") * F("pack_per_carton")
+    ) * F("unit_price")
     for model, line_model, invoice_key, adjustment, route in (
         (SalesInvoice, SaleItem, "sales_invoice_id", -F("discount_amount"), "sales:detail"),
         (PurchaseInvoice, PurchaseItem, "purchase_invoice_id", F("freight_amount"), "purchasing:detail"),
     ):
         invoices = model.objects.filter(status=model.Status.CONFIRMED).annotate(
             allocated=_sum_by_key(allocations, invoice_key, "amount"),
-            invoice_total=_sum_by_key(line_model.objects.all(), "invoice_id", F("quantity") * F("unit_price")) + adjustment,
+            invoice_total=_sum_by_key(line_model.objects.all(), "invoice_id", line_total) + adjustment,
         ).filter(allocated__gt=F("invoice_total")).order_by("invoice_number", "pk")
         for invoice in invoices.iterator():
             yield Finding("invoice_overpaid", invoice.invoice_number, "جمع پرداخت‌های فعال از مبلغ فاکتور بیشتر است.",

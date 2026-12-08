@@ -11,6 +11,8 @@ transaction.atomic, same rule as every other module.
 
 import datetime
 
+from uuid import UUID
+
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
@@ -742,6 +744,12 @@ class ExpensesListView(LoginRequiredMixin, TemplateView):
             elif data.get("status") == "paid":
                 qs = qs.filter(payment__isnull=False)
 
+        focus = self.request.GET.get("focus")
+        if focus:
+            try:
+                qs = qs.filter(pk=UUID(focus))
+            except ValueError:
+                qs = qs.none()
         expenses = qs.order_by("-expense_date", "-created_at")
         paginator = Paginator(expenses, self.paginate_by)
         page_obj = paginator.get_page(self.request.GET.get("page"))

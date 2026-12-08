@@ -27,7 +27,7 @@ from . import backup, dashboard, dates, exchange, rate_card, reports, user_activ
 from .forms import DateRangeForm, UserActivityFilterForm
 from .audit import log_event
 from .models import AuditLog, ExchangeRate
-from .permissions import require_privileged
+from .permissions import is_privileged, require_privileged
 
 
 class DateRangeMixin:
@@ -71,6 +71,8 @@ class DashboardView(DateRangeMixin, LoginRequiredMixin, TemplateView):
             "dues": dashboard.dues_overview(),
             "out_of_stock": dashboard.out_of_stock_count(),
         })
+        if is_privileged(self.request.user):
+            context["sales_to_review"] = dashboard.sales_to_review(context["today"])
         return context
 
 

@@ -64,3 +64,10 @@ class LedgerHealthTests(TestCase):
         self.assertEqual(exc.exception.returncode, 2)
         self.assertIn("invoice_overpaid", out.getvalue())
         self.assertEqual(PaymentAllocation.objects.get(sales_invoice=self.sale).amount, 125)
+
+    def test_explicit_carton_price_is_not_confused_with_pack_price(self):
+        response = self.h.post_sale(self.customer, [
+            self.h.carton_row(self.product, 1, carton_price=650, unit_price=100),
+        ], account=self.account)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(list(findings()), [])
