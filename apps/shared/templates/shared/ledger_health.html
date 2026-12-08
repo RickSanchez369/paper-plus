@@ -1,0 +1,29 @@
+{% extends "shared/base.html" %}
+{% load paper %}
+{% block title %}تطبیق دفترها{% endblock %}
+{% block header %}تطبیق دفترها{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>تطبیق دفترها</h1>
+  <p>آخرین بررسی این صفحه: {{ checked_at|jalali_at }}. این بررسی فقط می‌خواند و هیچ سندی را تغییر نمی‌دهد.</p>
+  <p class="field__hint">بررسی داخلیِ موجودی، بهای تمام‌شده، تخصیص پرداخت، چک و مرجوعی؛ صورت‌حساب خارجی بانک بررسی نشده است.</p>
+</div>
+<section class="card">
+  <div class="card__body">
+    {% if found %}
+      <h2>موارد نیازمند بررسی</h2>
+      <ol>
+      {% for finding in found %}
+        <li>
+          <a href="{{ finding.url }}">{{ finding.document }}</a>: {{ finding.message }}
+          {% if finding.actual is not None %}<br>ثبت‌شده: {{ finding.actual|fa_number }} {{ finding.unit }}؛ انتظار: {{ finding.expected|fa_number }} {{ finding.unit }}{% endif %}
+        </li>
+      {% endfor %}
+      </ol>
+      {% if limited %}<p>فقط ۱۰۰ مورد نخست نشان داده شده است.</p>{% endif %}
+    {% else %}
+      <h2>در این بررسی داخلی مغایرتی پیدا نشد</h2>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

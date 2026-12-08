@@ -177,3 +177,8 @@ environment). Full rationale for any `D-0xx`: [DECISIONS.md](DECISIONS.md)
 - Sales and purchase returns follow the same review and retry rules. Before
   posting they show the net return, simulated shelf change, invoice reduction,
   refund and credit. Damaged sales returns do not go back onto the shelf.
+
+### تطبیق داخلی دفترها
+- ابرکاربر از داشبورد می‌تواند شمارش حرکت انبار را با ماندهٔ لایه‌های FIFO، برداشت واقعی ردیف فروش، مبلغ و تخصیص پرداخت، ثبت وصول چک و جمع اجزای مرجوعی تطبیق دهد.
+- هر بررسی داخلی مستقل است، سند یا کالای مربوط را نشان می‌دهد و هیچ رکوردی را اصلاح نمی‌کند. «مغایرتی پیدا نشد» به معنی تطبیق صورت‌حساب خارجی بانک یا تأیید کامل حسابداری نیست.
+- برای اجرای کنترل در محیط آزمایشی، فرمان فقط‌خواندنی `reconcile_ledgers --json` گزارش ساختاریافته می‌دهد. کد خروجی ۲ یعنی حداقل یک مورد نیازمند بررسی. هیچ اجرای زمان‌بندی‌شده یا ارسال هشداری به‌صورت پیش‌فرض فعال نمی‌شود.

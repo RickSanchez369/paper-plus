@@ -4,6 +4,7 @@
 
 from django.urls import path
 
+from .ledger_health import LedgerHealthView
 from .views import (
     BackupView,
     DashboardView,
@@ -16,6 +17,7 @@ from .views import (
 
 urlpatterns = [
     path("", DashboardView.as_view(), name="dashboard"),
+    path("ledger-health/", LedgerHealthView.as_view(), name="ledger_health"),
     path("usd-rate/refresh/", UsdRateRefreshView.as_view(), name="usd_rate_refresh"),
     # Fed to the Jalali picker; see DatePickerMonthView for why the calendar
     # is computed here rather than in the browser.
