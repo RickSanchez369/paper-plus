@@ -331,6 +331,8 @@ def sales_return(rec, w, idx, label, kw, kind):
     except Exception:
         pass
     pg.wait_for_load_state("networkidle")
+    if pg.locator("[data-invoice-review-confirm]").count():
+        D.confirm(pg, "[data-invoice-review-confirm]")
     js, con, failed = w.drain()
     rec.check("returns", f"{tag}: no JS error / 5xx", not js and not [f for f in failed if f.startswith("5")], (js, failed))
     made = SalesReturn.objects.count() - n

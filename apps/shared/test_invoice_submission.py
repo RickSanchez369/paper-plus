@@ -119,7 +119,7 @@ class InvoiceSubmissionTests(TestCase):
         data = self.form(self.sale_url, self.get_token(self.sale_url))
         data.pop("submission_token")
         response = self.h.c.post(self.sale_url, data)
-        self.assertContains(response, "هیچ فاکتوری ثبت نشد", status_code=400)
+        self.assertContains(response, "هیچ سندی ثبت نشد", status_code=400)
         self.assertContains(response, 'name="submission_token"', status_code=400)
         self.assertFalse(SalesInvoice.objects.exists())
         self.assertFalse(InvoiceSubmission.objects.exists())

@@ -206,10 +206,12 @@ class ExchangeRate(BaseModel):
         return f"{self.rate or '—'} ({self.get_status_display()}, {self.source})"
 
 class InvoiceSubmission(BaseModel):
-    """Durably connect one form submission to its posted invoice."""
+    """Durably connect one form submission to its posted invoice or return."""
     class Kind(models.TextChoices):
         SALE = "sale", "فروش"
         PURCHASE = "purchase", "خرید"
+        SALES_RETURN = "sreturn", "مرجوعی فروش"
+        PURCHASE_RETURN = "preturn", "مرجوعی خرید"
 
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     kind = models.CharField(max_length=8, choices=Kind.choices)
@@ -217,6 +219,7 @@ class InvoiceSubmission(BaseModel):
     payload_digest = models.CharField(max_length=64)
     # This is set in the same transaction that posts the invoice. An invalid
     # or failed form rolls back the claim along with any invoice effects.
+    # For a return kind this holds the return document UUID.
     invoice_id = models.UUIDField(null=True)
 
     class Meta:

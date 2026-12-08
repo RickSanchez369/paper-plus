@@ -174,3 +174,6 @@ environment). Full rationale for any `D-0xx`: [DECISIONS.md](DECISIONS.md)
   immediate settlement, pending cheques, and remaining credit. Review rolls
   back the trial posting. Only a fresh signed review matching the form and
   the recalculated effects can be confirmed; changed terms require a new review.
+- Sales and purchase returns follow the same review and retry rules. Before
+  posting they show the net return, simulated shelf change, invoice reduction,
+  refund and credit. Damaged sales returns do not go back onto the shelf.

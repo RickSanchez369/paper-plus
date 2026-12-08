@@ -216,10 +216,10 @@ def scenarios(h):
     from apps.shared import dates
     far_j = dates.to_persian_digits(dates.to_jalali(far).strftime("%Y/%m/%d")) if hasattr(dates, "to_jalali") else TODAY_J
     itp = invp.items.get()
-    r = h.c.post(f"/returns/sales/new/{invp.pk}/", {"return_date": far_j, "settle_mode": "credit", f"packs_{itp.pk}": "1"})
+    r = post_invoice(h.c, f"/returns/sales/new/{invp.pk}/", {"return_date": far_j, "settle_mode": "credit", f"packs_{itp.pk}": "1"})
     check("PG05 a return dated months ahead is refused (422) with the date message, nothing saved",
           r.status_code == 422 and has(r, "بعد از امروز") and not invp.returns.exists(), r.status_code)
-    r = h.c.post(f"/returns/sales/new/{invp.pk}/", {"return_date": TODAY_J, "settle_mode": "credit", f"packs_{itp.pk}": "3",
+    r = post_invoice(h.c, f"/returns/sales/new/{invp.pk}/", {"return_date": TODAY_J, "settle_mode": "credit", f"packs_{itp.pk}": "3",
                                                     f"condition_{itp.pk}": "damaged", f"deduction_{itp.pk}": "۴۰۰"})
     doc = invp.returns.first()
     check("PG06 the form posts condition and a Persian-digit deduction; the return is damaged with 400 held back",

@@ -2,6 +2,8 @@
 
 """Returns pages (D-089): one list with two tabs, a form per invoice, a detail page per return."""
 
+from uuid import uuid4
+
 from django.contrib import messages
 from django.db.models import Q, Sum
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -15,6 +17,9 @@ from apps.payments.models import Cheque
 from apps.purchasing.models import PurchaseInvoice
 from apps.sales.models import SalesInvoice
 from apps.shared import dates
+from apps.shared.invoice_review import render_review
+from apps.shared.invoice_submission import InvoiceSubmissionMixin, _payload_digest
+from apps.shared.models import InvoiceSubmission
 from apps.shared.listing import paginate
 from apps.shared.permissions import is_privileged
 
@@ -53,13 +58,12 @@ class ReturnListView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class _ReturnCreateView(LoginRequiredMixin, View):
-    """GET: the invoice's lines with what is left to return; POST: book the return through its service."""
+class _ReturnCreateView(LoginRequiredMixin, InvoiceSubmissionMixin, View):
+    """Review remaining lines and expected return effects before posting."""
 
     invoice_model = None
     purchase = False
     service = None
-    detail_url = ""
     invoice_url = ""
 
     def _invoice(self, invoice_pk):
@@ -96,13 +100,13 @@ class _ReturnCreateView(LoginRequiredMixin, View):
             messages.error(request, "فقط از فاکتور تأییدشده می‌توان مرجوعی ثبت کرد.")
             return redirect(self.invoice_url, pk=invoice.pk)
         form = ReturnForm(purchase=self.purchase, initial={"return_date": timezone.localdate()})
-        return render(request, "returns/new.html", self._context(invoice, form))
+        return render(request, "returns/new.html", {**self._context(invoice, form), "submission_token": uuid4()})
 
-    def post(self, request, invoice_pk):
+    def submit_invoice(self, request, invoice_pk, *, submission, submission_token, status=422, submission_error=None):
         invoice = self._invoice(invoice_pk)
         form = ReturnForm(request.POST, purchase=self.purchase)
-        error = None
-        if form.is_valid():
+        error = submission_error
+        if submission is not None and form.is_valid():
             lines = []
             for item in invoice.items.all():
                 key = str(item.pk)
@@ -132,16 +136,56 @@ class _ReturnCreateView(LoginRequiredMixin, View):
                 except ValidationError as exc:
                     error = "؛ ".join(exc.messages)
                 else:
+                    review = self._review(request, doc, submission)
+                    if review is not None:
+                        return review
+                    submission.invoice_id = doc.pk
+                    submission.save(update_fields=["invoice_id", "updated_at"])
                     messages.success(request, f"مرجوعی {dates.to_persian_digits(doc.return_number)} ثبت شد.")
-                    return redirect(self.detail_url, pk=doc.pk)
+                    return redirect(self.submission_detail_url, pk=doc.pk)
         context = self._context(invoice, form, typed=request.POST, error=error)
-        return render(request, "returns/new.html", context, status=422)
+        context["submission_token"] = submission_token
+        return render(request, "returns/new.html", context, status=status)
+
+    def _review(self, request, doc, submission):
+        item_field = "purchase_item" if self.purchase else "sale_item"
+        rows = []
+        for line in doc.items.select_related(f"{item_field}__product").order_by(f"{item_field}_id"):
+            original = getattr(line, item_field)
+            stock = -line.quantity if self.purchase else (
+                line.quantity if line.condition == ItemCondition.RESALABLE else 0
+            )
+            rows.append({
+                "product": str(original.product_id), "name": original.product.name,
+                "quantity": line.quantity, "stock": stock,
+                "amount": line.amount, "deduction": getattr(line, "deduction", 0),
+            })
+        amounts = {
+            "total": doc.total_amount, "applied": doc.applied_amount,
+            "refund": doc.refund_amount, "credit": doc.credit_amount,
+            "deduction": 0 if self.purchase else doc.deduction_total,
+            "lost_freight": doc.lost_freight if self.purchase else 0,
+        }
+        proof = {
+            "actor": str(request.user.pk), "kind": submission.kind,
+            "token": str(submission.token),
+            "payload": _payload_digest(request.POST, scope=request.path),
+            "stock_and_prices": rows, "amounts": amounts,
+            "account": str(doc.bank_account_id),
+        }
+        return render_review(request, proof, {
+            "heading": "مرور پیش از ثبت مرجوعی خرید" if self.purchase else "مرور پیش از ثبت مرجوعی فروش",
+            "party": doc.invoice.supplier if self.purchase else doc.invoice.customer,
+            "document_date": doc.return_date, "rows": rows, "amounts": amounts,
+            "purchase": self.purchase, "is_return": True,
+        })
 
 
 class SalesReturnCreateView(_ReturnCreateView):
     invoice_model = SalesInvoice
     service = staticmethod(record_sales_return)
-    detail_url = "returns:sales_detail"
+    submission_kind = InvoiceSubmission.Kind.SALES_RETURN
+    submission_detail_url = "returns:sales_detail"
     invoice_url = "sales:detail"
 
 
@@ -149,7 +193,8 @@ class PurchaseReturnCreateView(_ReturnCreateView):
     invoice_model = PurchaseInvoice
     purchase = True
     service = staticmethod(record_purchase_return)
-    detail_url = "returns:purchase_detail"
+    submission_kind = InvoiceSubmission.Kind.PURCHASE_RETURN
+    submission_detail_url = "returns:purchase_detail"
     invoice_url = "purchasing:detail"
 
 

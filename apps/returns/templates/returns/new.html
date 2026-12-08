@@ -32,6 +32,7 @@ stock) and may carry a damage deduction that lowers what the customer is credite
 
 <form method="post" novalidate data-return-form>
   {% csrf_token %}
+  <input type="hidden" name="submission_token" value="{{ submission_token }}">
   {% include "shared/_form_errors.html" with form=form %}
 
   <div class="card">
@@ -101,7 +102,7 @@ stock) and may carry a damage deduction that lowers what the customer is credite
       {% endif %}
       {% include "shared/_field.html" with field=form.return_date %}
       {% include "shared/_field.html" with field=form.note %}
-      <button type="submit" class="btn">ثبت مرجوعی</button>
+      <button type="submit" class="btn">مرور پیش از ثبت مرجوعی</button>
       <a href="{% url invoice_url invoice.pk %}" class="btn btn--quiet">انصراف</a>
     </div>
   </div>

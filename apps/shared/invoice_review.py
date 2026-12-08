@@ -45,6 +45,18 @@ def check_invoice_review(request, invoice, submission, *, purchase=False):
             for entry in invoice.payment_entries.all()
         ),
     }
+    party = invoice.supplier if purchase else invoice.customer
+    return render_review(request, proof, {
+        "heading": "مرور پیش از ثبت فاکتور خرید" if purchase else "مرور پیش از ثبت فاکتور فروش",
+        "party": party,
+        "document_date": invoice.invoice_date,
+        "purchase": purchase,
+        "rows": rows,
+        "amounts": amounts,
+    })
+
+
+def render_review(request, proof, context):
     confirmation = request.POST.get("review_proof", "")
     if confirmation:
         try:
@@ -59,13 +71,8 @@ def check_invoice_review(request, invoice, submission, *, purchase=False):
         if name not in ("csrfmiddlewaretoken", "review_proof", "review_edit")
         for value in values
     ]
-    party = invoice.supplier if purchase else invoice.customer
     return render(request, "shared/invoice_review.html", {
-        "party": party,
-        "invoice_date": invoice.invoice_date,
-        "purchase": purchase,
-        "rows": rows,
-        "amounts": amounts,
+        **context,
         "posted_fields": fields,
         "review_proof": signing.dumps(proof, salt=SALT, compress=True),
         "review_changed": bool(confirmation),

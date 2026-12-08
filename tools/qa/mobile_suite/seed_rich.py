@@ -36,7 +36,7 @@ from apps.products.models import Product  # noqa: E402
 from apps.purchasing.models import PurchaseInvoice  # noqa: E402
 from apps.sales.models import SalesInvoice  # noqa: E402
 from apps.users.models import User  # noqa: E402
-from tools.qa.qa_lib import Harness  # noqa: E402
+from tools.qa.qa_lib import Harness, post_invoice  # noqa: E402
 
 random.seed(1405)
 FAILS = []
@@ -199,12 +199,12 @@ from apps.returns.services import record_sales_return  # noqa: E402,F401
 for inv in SalesInvoice.objects.filter(status="confirmed").order_by("created_at")[:2]:
     item = inv.items.first()
     if item:
-        ok("sales return", h.c.post(f"/returns/sales/new/{inv.pk}/", {
+        ok("sales return", post_invoice(h.c, f"/returns/sales/new/{inv.pk}/", {
             "return_date": j(0), "settle_mode": "credit", f"cartons_{item.pk}": "", f"packs_{item.pk}": "1", "note": "نمونه"}))
 for inv in PurchaseInvoice.objects.filter(status="confirmed").order_by("created_at")[:1]:
     item = inv.items.first()
     if item:
-        ok("purchase return", h.c.post(f"/returns/purchases/new/{inv.pk}/", {
+        ok("purchase return", post_invoice(h.c, f"/returns/purchases/new/{inv.pk}/", {
             "return_date": j(0), "settle_mode": "credit", f"packs_{item.pk}": "1", "note": "نمونه"}))
 # D-101: a damaged line with a deduction, and a return that is booked and then cancelled (both states have their own pages)
 from apps.returns.services import cancel_sales_return  # noqa: E402
@@ -215,7 +215,7 @@ for n, inv in enumerate(SalesInvoice.objects.filter(status="confirmed").order_by
     body = {"return_date": j(0), "settle_mode": "credit", f"packs_{item.pk}": "1", "note": "نمونه"}
     if n == 0:
         body.update({f"condition_{item.pk}": "damaged", f"deduction_{item.pk}": "1"})
-    ok("sales return v2", h.c.post(f"/returns/sales/new/{inv.pk}/", body))
+    ok("sales return v2", post_invoice(h.c, f"/returns/sales/new/{inv.pk}/", body))
     if n == 1:
         from apps.returns.models import SalesReturn as _SR
         cancel_sales_return(_SR.objects.filter(invoice=inv).latest("created_at"), h.su)
