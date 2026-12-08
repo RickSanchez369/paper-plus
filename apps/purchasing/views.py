@@ -39,6 +39,7 @@ from apps.products.models import Product
 from apps.payments.selectors import get_credit_map
 from apps.shared import dates
 from apps.shared.forms import DateRangeForm
+from apps.shared.invoice_review import check_invoice_review
 from apps.shared.invoice_submission import InvoiceSubmissionMixin
 from apps.shared.models import InvoiceSubmission
 from apps.shared.listing import paginate, sort_rows
@@ -283,6 +284,9 @@ class PurchaseCreateView(LoginRequiredMixin, InvoiceSubmissionMixin, View):
                             entry.save()
 
                     invoice = confirm_purchase(invoice, request.user)
+                    review = check_invoice_review(request, invoice, submission, purchase=True)
+                    if review is not None:
+                        return review
                     submission.invoice_id = invoice.pk
                     submission.save(update_fields=["invoice_id", "updated_at"])
             except ValidationError as exc:

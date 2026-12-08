@@ -10,8 +10,8 @@ from apps.payments.models import Payment
 from apps.payments.selectors import get_bank_account_balance
 from apps.purchasing.models import PurchaseInvoice
 from apps.sales.models import SalesInvoice
-from apps.shared.models import InvoiceSubmission
-from tools.qa.qa_lib import Harness, TODAY_J
+from apps.shared.models import AuditLog, DocumentSequence, InvoiceSubmission
+from tools.qa.qa_lib import Harness, TODAY_J, review_proof
 
 
 @override_settings(ALLOWED_HOSTS=["localhost"])
@@ -45,8 +45,22 @@ class InvoiceSubmissionTests(TestCase):
             **self.h._rows("payments", []),
         }
 
+    def reviewed_data(self, url, data):
+        before = list(DocumentSequence.objects.values_list("pk", "next_number").order_by("pk"))
+        audit_before = AuditLog.objects.count()
+        preview = self.h.c.post(url, data)
+        self.assertContains(preview, "مرور پیش از ثبت")
+        self.assertEqual(list(DocumentSequence.objects.values_list("pk", "next_number").order_by("pk")), before)
+        self.assertEqual(AuditLog.objects.count(), audit_before)
+        proof = review_proof(preview)
+        self.assertIsNotNone(proof)
+        return {**data, "review_proof": proof}
+
     def assert_replay(self, url, model, expected_stock, expected_money):
-        data = self.form(url, self.get_token(url))
+        data = self.reviewed_data(url, self.form(url, self.get_token(url)))
+        self.assertFalse(model.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+        self.assertEqual(self.h.stock(self.product), 5)
         first = self.h.c.post(url, data)
         # Simulate the operator retrying when the first response was lost,
         # including a refreshed CSRF token from signing back in.
@@ -73,13 +87,15 @@ class InvoiceSubmissionTests(TestCase):
         self.assertFalse(SalesInvoice.objects.exists())
         self.assertFalse(Payment.objects.exists())
         self.assertEqual(self.h.stock(self.product), 5)
-        self.assertEqual(self.h.c.post(self.sale_url, self.form(self.sale_url, token)).status_code, 302)
+        data = self.reviewed_data(self.sale_url, self.form(self.sale_url, token))
+        self.assertEqual(self.h.c.post(self.sale_url, data).status_code, 302)
         self.assertEqual(SalesInvoice.objects.count(), 1)
         self.assertEqual(self.h.stock(self.product), 3)
 
     def test_changed_payload_cannot_silently_reuse_a_completed_form(self):
         token = self.get_token(self.sale_url)
-        self.assertEqual(self.h.c.post(self.sale_url, self.form(self.sale_url, token)).status_code, 302)
+        data = self.reviewed_data(self.sale_url, self.form(self.sale_url, token))
+        self.assertEqual(self.h.c.post(self.sale_url, data).status_code, 302)
         changed = self.h.c.post(self.sale_url, self.form(self.sale_url, token, qty=1))
         self.assertContains(changed, "این فرم قبلاً ثبت شده است", status_code=409)
         self.assertEqual(SalesInvoice.objects.count(), 1)
@@ -90,7 +106,7 @@ class InvoiceSubmissionTests(TestCase):
         second_token = self.get_token(self.sale_url)
         self.assertNotEqual(first_token, second_token)
         responses = [
-            self.h.c.post(self.sale_url, self.form(self.sale_url, token))
+            self.h.c.post(self.sale_url, self.reviewed_data(self.sale_url, self.form(self.sale_url, token)))
             for token in (first_token, second_token)
         ]
         self.assertEqual([r.status_code for r in responses], [302, 302])
@@ -107,3 +123,17 @@ class InvoiceSubmissionTests(TestCase):
         self.assertContains(response, 'name="submission_token"', status_code=400)
         self.assertFalse(SalesInvoice.objects.exists())
         self.assertFalse(InvoiceSubmission.objects.exists())
+
+    def test_edited_values_require_a_new_review_before_booking(self):
+        token = self.get_token(self.sale_url)
+        data = self.reviewed_data(self.sale_url, self.form(self.sale_url, token))
+        data["items-0-packs"] = "1"
+        changed = self.h.c.post(self.sale_url, data)
+        self.assertContains(changed, "اطلاعات تغییر کرده")
+        self.assertFalse(SalesInvoice.objects.exists())
+        self.assertEqual(self.h.stock(self.product), 5)
+        new_proof = review_proof(changed)
+        self.assertIsNotNone(new_proof)
+        data["review_proof"] = new_proof
+        self.assertEqual(self.h.c.post(self.sale_url, data).status_code, 302)
+        self.assertEqual(self.h.stock(self.product), 4)

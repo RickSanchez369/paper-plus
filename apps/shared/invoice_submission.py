@@ -17,7 +17,7 @@ def _payload_digest(post):
     # their order. A refreshed CSRF token does not change the intended invoice.
     fields = sorted(
         (name, values) for name, values in post.lists()
-        if name not in ("csrfmiddlewaretoken", "submission_token")
+        if name not in ("csrfmiddlewaretoken", "submission_token", "review_proof", "review_edit")
     )
     return hashlib.sha256(json.dumps(fields, ensure_ascii=False).encode("utf-8")).hexdigest()
 
@@ -41,6 +41,9 @@ class InvoiceSubmissionMixin:
                 request, submission=None, submission_token=uuid.uuid4(), status=400,
                 submission_error="شناسهٔ این فرم معتبر نیست و هیچ فاکتوری ثبت نشد. قبل از ارسال دوباره، فهرست فاکتورها را بررسی کنید.",
             )
+
+        if request.POST.get("review_edit") == "1":
+            return self.submit_invoice(request, submission=None, submission_token=token)
 
         digest = _payload_digest(request.POST)
         with transaction.atomic():

@@ -170,3 +170,7 @@ environment). Full rationale for any `D-0xx`: [DECISIONS.md](DECISIONS.md)
 - The claim and the invoice post commit together. Validation failures retain
   the token for a corrected form; changed details cannot reuse a committed
   token. A stale form without a token is not posted.
+- Sales and purchases first show the server's review of quantities, totals,
+  immediate settlement, pending cheques, and remaining credit. Review rolls
+  back the trial posting. Only a fresh signed review matching the form and
+  the recalculated effects can be confirmed; changed terms require a new review.

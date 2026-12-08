@@ -208,7 +208,10 @@ def double_tap(rec, b):
     D.set_qty(pg, 0, packs="1")
     D.choose_mode(pg, "full"); D.only_methods(pg, pos=True); D.tick_full(pg, "pos")
     D.ev(pg, "() => { const b = document.querySelector('.sale-dock button[type=submit]'); b.click(); b.click(); b.click(); }")
-    pg.wait_for_timeout(3500)
+    pg.locator("[data-invoice-review-confirm]").wait_for()
+    rec.check("double-tap", "opening sale review does not book an invoice", SalesInvoice.objects.count() == n)
+    D.ev(pg, "() => { const b = document.querySelector('[data-invoice-review-confirm]'); b.click(); b.click(); b.click(); }")
+    pg.wait_for_url(re.compile(r"/sales/[0-9a-f-]{36}/$"), timeout=15000)
     rec.check("double-tap", "sale confirm tapped three times in a row books exactly one invoice", SalesInvoice.objects.count() - n == 1, SalesInvoice.objects.count() - n)
     # expense
     n = Expense.objects.count()

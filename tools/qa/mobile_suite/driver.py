@@ -179,6 +179,11 @@ def confirm(pg, selector=".sale-dock button[type=submit]"):
     except Exception:
         pass            # a client-side guard may stop the submit; the caller inspects the page
     pg.wait_for_load_state("networkidle")
+    final_button = pg.locator("[data-invoice-review-confirm]")
+    if final_button.count():
+        with pg.expect_navigation(timeout=15000):
+            final_button.tap()
+        pg.wait_for_load_state("networkidle")
 
 
 def force_submit(pg, form="#sale-form"):

@@ -1,0 +1,37 @@
+{% extends "shared/base.html" %}
+{% load paper %}
+{% block title %}مرور پیش از ثبت فاکتور{% endblock %}
+{% block header %}مرور پیش از ثبت فاکتور{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>مرور پیش از ثبت فاکتور {% if purchase %}خرید{% else %}فروش{% endif %}</h1>
+  <p>هنوز فاکتوری ثبت نشده و هیچ پول یا موجودی تغییر نکرده است.</p>
+  {% if review_changed %}<p role="alert">مرور قبلی منقضی شده یا اطلاعات تغییر کرده؛ اعداد زیر را دوباره بررسی کنید.</p>{% endif %}
+</div>
+<section class="card">
+  <div class="card__body">
+    <h2>{{ party }}</h2>
+    <p>تاریخ: {{ invoice_date|jalali }}</p>
+    <ul>
+      {% for row in rows %}
+        <li>{{ row.name }}: {{ row.quantity }} بسته × {{ row.unit_price|toman }}، جمع {{ row.amount|toman }}</li>
+      {% endfor %}
+    </ul>
+    <dl>
+      <dt>جمع کالا</dt><dd>{{ amounts.subtotal|toman }}</dd>
+      {% if purchase %}<dt>کرایه</dt><dd>{{ amounts.freight|toman }}</dd>{% else %}<dt>تخفیف</dt><dd>{{ amounts.discount|toman }}</dd>{% endif %}
+      <dt>جمع نهایی</dt><dd>{{ amounts.total|toman }}</dd>
+      <dt>تسویهٔ فوری (با احتساب بستانکاری مصرف‌شده)</dt><dd>{{ amounts.paid|toman }}</dd>
+      <dt>چک در انتظار وصول</dt><dd>{{ amounts.pending|toman }}</dd>
+      <dt>نسیه، جدا از چک</dt><dd>{{ amounts.credit|toman }}</dd>
+    </dl>
+    <form method="post">
+      {% csrf_token %}
+      {% for name, value in posted_fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <input type="hidden" name="review_proof" value="{{ review_proof }}">
+      <button type="submit" class="btn" data-invoice-review-confirm>ثبت قطعی فاکتور</button>
+      <button type="submit" name="review_edit" value="1" class="btn btn--quiet">برگشت برای ویرایش</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -74,8 +74,16 @@ def has(resp, needle):
 
 
 
+def review_proof(response):
+    match = re.search(rb'name="review_proof" value="([^"]+)"', response.content)
+    return match[1].decode("ascii") if match else None
+
+
 def post_invoice(client, path, data):
-    return client.post(path, {"submission_token": str(uuid.uuid4()), **data})
+    data = {"submission_token": str(uuid.uuid4()), **data}
+    preview = client.post(path, data)
+    proof = review_proof(preview)
+    return client.post(path, {**data, "review_proof": proof}) if proof else preview
 
 
 def tick_methods(d):
