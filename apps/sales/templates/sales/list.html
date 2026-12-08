@@ -53,6 +53,8 @@ answer "how are we doing right now."
         <button type="submit" class="btn">اعمال فیلتر</button>
       </div>
       {% include "shared/_date_range.html" with form=range_form %}
+      <label><input type="checkbox" name="all_dates" value="1"{% if search_all_dates %} checked{% endif %}> جست‌وجو در همهٔ تاریخ‌ها (با شمارهٔ فاکتور یا نام مشتری)</label>
+      <p class="field__hint">{% if search_all_dates %}بازهٔ جست‌وجو: همهٔ تاریخ‌ها{% else %}بازهٔ فهرست: {{ date_range.0|jalali }} تا {{ date_range.1|jalali }}{% endif %}</p>
     {% include "shared/_filter_reset.html" %}
     </form>
 

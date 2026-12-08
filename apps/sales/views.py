@@ -102,21 +102,23 @@ class SalesListView(LoginRequiredMixin, TemplateView):
             .select_related("customer")
             .prefetch_related("items__consumptions__layer", "payment_allocations")
         )
-        invoices = run_filters(base_qs.filter(invoice_date__gte=date_range[0], invoice_date__lte=date_range[1]))
+        search_all_dates = bool(data.get("q")) and self.request.GET.get("all_dates") == "1"
+        scoped = base_qs if search_all_dates else base_qs.filter(
+            invoice_date__gte=date_range[0], invoice_date__lte=date_range[1],
+        )
+        invoices = run_filters(scoped)
 
         # An old invoice typed into the search box reads as "not found" when the
         # date window is what hides it; offer the same search over the dates its
         # matches span, as an explicit custom range (the default window is unchanged).
         widen = None
-        if not invoices and data.get("q"):
+        if not invoices and data.get("q") and not search_all_dates:
             outside = run_filters(base_qs)
             if outside:
                 params = self.request.GET.copy()
                 for key in ("preset", "start", "end", "page"):
                     params.pop(key, None)
-                params["preset"] = DateRangeForm.Preset.CUSTOM.value
-                params["start"] = dates.format_date(min(i.invoice_date for i in outside))
-                params["end"] = dates.format_date(max(i.invoice_date for i in outside))
+                params["all_dates"] = "1"
                 widen = {"count": len(outside), "url": f"?{params.urlencode()}"}
 
         invoices, sort_key, sort_dir = sort_rows(self.request, invoices, {
@@ -136,6 +138,7 @@ class SalesListView(LoginRequiredMixin, TemplateView):
             "sort_dir": sort_dir,
             "invoices": page_obj.object_list,
             "widen": widen,
+            "search_all_dates": search_all_dates,
             "cards": self._cards(),
         })
         return context

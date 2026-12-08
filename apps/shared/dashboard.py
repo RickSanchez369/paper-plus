@@ -82,7 +82,8 @@ def kpi_cards():
         }
 
     prev_start, prev_end, prev_month, span = _prev_month_span(jalali_today)
-    so_far = _figures(month_start, min(today, month_end))
+    comparison_end = min(today, month_end)
+    so_far = _figures(month_start, comparison_end)
     before = _figures(prev_start, prev_end)
     compare = {
         key: _compare(so_far[key], before[key], higher_is_better=key not in ("purchases", "expenses"))
@@ -92,6 +93,8 @@ def kpi_cards():
         "today": _figures(today, today),
         "month": _figures(month_start, month_end),
         "compare": compare,
+        "comparison_current_range": (month_start, comparison_end),
+        "comparison_previous_range": (prev_start, prev_end),
         # "۱۲ شهریور": where last month's comparable span ends.
         "compare_label": dates.to_persian_digits(f"{span} {dates.MONTH_NAMES[prev_month - 1]}"),
     }

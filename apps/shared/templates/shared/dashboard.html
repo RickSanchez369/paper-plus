@@ -70,6 +70,7 @@ other row is either "right now" (row 2) or the dues card (row 3, D-079).
 {% endif %}
 
 <h2 class="section-label">عملکرد · این ماه و امروز</h2>
+<p class="field__hint">بازهٔ مقایسه: {{ kpi.comparison_current_range.0|jalali }} تا {{ kpi.comparison_current_range.1|jalali }} در برابر {{ kpi.comparison_previous_range.0|jalali }} تا {{ kpi.comparison_previous_range.1|jalali }}</p>
 <div class="stats stats--performance">
   {# Month-to-date vs the same days of last Jalali month (like for like); the card opens THIS month's report (it used to open last month's, which read as 0 sales). #}
   <a class="stat-card stat-card--in stat-card--link" href="{% url 'reports:index' %}?preset=month" title="دیدن گزارش کامل این ماه">

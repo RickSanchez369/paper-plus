@@ -31,7 +31,7 @@ this range alone.
   </div>
   <p class="page-head__lede">
     بازهٔ انتخابی: <span class="num">{{ date_range.0|jalali }}</span> تا <span class="num">{{ date_range.1|jalali }}</span>
-    · درصدها در مقایسه با <span class="num">{{ prev_range.0|jalali }}</span> تا <span class="num">{{ prev_range.1|jalali }}</span>
+    · مقایسه با <span class="num">{{ prev_range.0|jalali }}</span> تا <span class="num">{{ prev_range.1|jalali }}</span>
     <span class="no-print">· <a href="#sales-by-product">فروش هر کالا در این بازه ↓</a></span>
   </p>
   <p class="print-only report-stamp">{{ company.name }} · گزارش مالی · تاریخ تهیه: <span class="num">{{ today|jalali }}</span></p>
@@ -76,25 +76,13 @@ this range alone.
   <div class="stat-card">
     <span class="stat-card__label">سود ناخالص</span>
     <span class="stat-card__value num">{{ cards.gross_profit.value|toman_split }}</span>
-    {% if cards.gross_profit.change is not None %}
-      <span class="stat-card__delta{% if cards.gross_profit.change > 0 %} stat-card__delta--up{% elif cards.gross_profit.change < 0 %} stat-card__delta--down{% endif %}">
-        {% if cards.gross_profit.change > 0 %}+{% endif %}{{ cards.gross_profit.change|fa_percent }} نسبت به بازهٔ قبل
-      </span>
-    {% else %}
-      <span class="stat-card__delta stat-card__delta--none">بازهٔ قبل صفر بود؛ درصدی نیست</span>
-    {% endif %}
+    {% include "shared/_profit_compare.html" with card=cards.gross_profit %}
   </div>
   <div class="stat-card stat-card--primary">
     <span class="stat-card__label">سود خالص</span>
     <span class="stat-card__value num{% if cards.net_profit.value < 0 %} is-loss{% endif %}">{{ cards.net_profit.value|toman_split }}</span>
     <a class="stat-card__more no-print" href="#profit-how">چطور حساب شد؟ ↓</a>
-    {% if cards.net_profit.change is not None %}
-      <span class="stat-card__delta{% if cards.net_profit.change > 0 %} stat-card__delta--up{% elif cards.net_profit.change < 0 %} stat-card__delta--down{% endif %}">
-        {% if cards.net_profit.change > 0 %}+{% endif %}{{ cards.net_profit.change|fa_percent }} نسبت به بازهٔ قبل
-      </span>
-    {% else %}
-      <span class="stat-card__delta stat-card__delta--none">بازهٔ قبل صفر بود؛ درصدی نیست</span>
-    {% endif %}
+    {% include "shared/_profit_compare.html" with card=cards.net_profit %}
   </div>
   {% if cards.sales_returns.value or cards.purchase_returns.value %}
   {# D-089: returns are shown beside sales/purchases, booked on their own date. #}

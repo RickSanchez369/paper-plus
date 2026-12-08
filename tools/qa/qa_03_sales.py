@@ -203,8 +203,8 @@ def scenarios(h):
                       ("?q=%25", "wildcard"), ("?q=" + "z" * 3000, "very long q")):
         r = h.c.get("/sales/" + qs)
         check(f"S35 list {label or 'default'} → 200", r.status_code == 200, r.status_code)
-    r = h.c.get("/sales/?q=" + cust.name)
-    check("S35 search by customer name finds the invoice", has(r, inv3.invoice_number))
+    r = h.c.get("/sales/", {"q": cust.name, "all_dates": "1"})
+    check("S35 search across all dates by customer name finds the invoice", has(r, inv3.invoice_number))
     r = h.c.get("/sales/?q=" + cust.name + "&payment_status=unpaid")
     check("S35 filter + search combine", r.status_code == 200)
     r = h.c.get("/sales/product-search/?q=" + a.name)

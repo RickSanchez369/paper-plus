@@ -48,6 +48,18 @@ def pct_change(current, previous):
     return round((current - previous) / previous * 100, 1)
 
 
+def profit_comparison(current, previous):
+    """Report amount changes for a zero/negative base or a sign reversal."""
+    return {
+        "value": current,
+        "change": pct_change(current, previous) if previous > 0 and current >= 0 else None,
+        "difference": current - previous,
+        "to_profit": previous < 0 < current,
+        "to_loss": current < 0 < previous,
+        "to_break_even": previous < 0 and current == 0,
+    }
+
+
 def sales_total(start, end):
     return sum(
         invoice.total for invoice in SalesInvoice.objects.filter(
@@ -154,8 +166,8 @@ def summary_cards(start, end):
         "sales": {"value": sales, "change": pct_change(sales, prev_sales)},
         "purchases": {"value": purchases, "change": pct_change(purchases, prev_purchases)},
         "expenses": {"value": profit.expenses, "change": pct_change(profit.expenses, prev_profit.expenses)},
-        "gross_profit": {"value": profit.gross, "change": pct_change(profit.gross, prev_profit.gross)},
-        "net_profit": {"value": profit.net, "change": pct_change(profit.net, prev_profit.net)},
+        "gross_profit": profit_comparison(profit.gross, prev_profit.gross),
+        "net_profit": profit_comparison(profit.net, prev_profit.net),
         # D-089: returns are booked on their own date and shown beside sales, never netted into them.
         "sales_returns": {"value": sales_back},
         "returns_profit": {"value": profit.sales_return_profit},

@@ -1,0 +1,11 @@
+{% load paper %}
+{% if card.change is not None %}
+  <span class="stat-card__delta{% if card.change > 0 %} stat-card__delta--up{% elif card.change < 0 %} stat-card__delta--down{% endif %}">
+    {% if card.change > 0 %}+{% endif %}{{ card.change|fa_percent }} نسبت به بازهٔ قبل
+  </span>
+{% else %}
+  <span class="stat-card__delta{% if card.difference > 0 %} stat-card__delta--up{% elif card.difference < 0 %} stat-card__delta--down{% endif %}">
+    {% if card.to_profit %}از زیان به سود · {% elif card.to_loss %}از سود به زیان · {% elif card.to_break_even %}از زیان به سربه‌سر · {% endif %}
+    اختلاف با بازهٔ قبل: {% if card.difference > 0 %}+{% endif %}{{ card.difference|toman }}
+  </span>
+{% endif %}
