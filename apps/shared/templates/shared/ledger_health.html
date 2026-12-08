@@ -21,6 +21,38 @@
     {% endif %}
   </div>
 </section>
+<section class="card" id="ledger-notices">
+  <div class="card__body">
+    <h2>هشدارهای مدیر</h2>
+    <p class="field__hint">فقط تغییر تازه ثبت می‌شود. «دیدم» صرفاً هشدار را از حالت بررسی‌نشده خارج می‌کند و مغایرت مالی را تغییر نمی‌دهد.</p>
+    {% for notice in notices %}
+      <article>
+        <h3>{{ notice.observed_at|jalali_at }}{% if notice.acknowledged_at %} · دیده‌شده{% endif %}</h3>
+        <p>{{ notice.payload.counts.new|fa_number }} تازه · {{ notice.payload.counts.changed|fa_number }} تغییریافته · {{ notice.payload.counts.resolved|fa_number }} برطرف‌شده</p>
+        {% if notice.payload.backup_transition %}
+          {% with transition=notice.payload.backup_transition.current %}
+            <p>{% if transition == "ok" %}بک‌آپ دوباره خوانا و به‌روز است.{% elif transition == "missing" %}بک‌آپ پیدا نشد.{% elif transition == "stale" %}بک‌آپ قدیمی است.{% else %}بک‌آپ خوانا یا معتبر نیست.{% endif %}</p>
+          {% endwith %}
+        {% endif %}
+        {% if notice.payload.details.new or notice.payload.details.changed or notice.payload.details.resolved %}
+          <ul>
+          {% for item in notice.payload.details.new %}<li>تازه: <a href="{{ item.url }}">{{ item.document }}</a> · {{ item.message }}</li>{% endfor %}
+          {% for item in notice.payload.details.changed %}<li>تغییریافته: <a href="{{ item.url }}">{{ item.document }}</a> · {{ item.message }}</li>{% endfor %}
+          {% for item in notice.payload.details.resolved %}<li>دیگر دیده نمی‌شود: {{ item.document }} · {{ item.message }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+        {% if not notice.acknowledged_at %}
+          <form method="post" action="{% url 'ack_ledger_notice' notice.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn--quiet">دیدم</button>
+          </form>
+        {% endif %}
+      </article>
+    {% empty %}
+      <p>هنوز هشدار تازه‌ای ثبت نشده است.</p>
+    {% endfor %}
+  </div>
+</section>
 <section class="card">
   <div class="card__body">
     {% if found %}

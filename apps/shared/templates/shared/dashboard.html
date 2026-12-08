@@ -87,6 +87,9 @@ other row is either "right now" (row 2) or the dues card (row 3, D-079).
     {% endif %}
     <p>{% include "shared/_ledger_health_status.html" %}</p>
     <a class="btn btn--quiet" href="{% url 'ledger_health' %}">بررسی مغایرت دفترها</a>
+    {% if unread_ledger_notices %}
+      <a class="btn btn--quiet" href="{% url 'ledger_health' %}#ledger-notices">{{ unread_ledger_notices|fa_number }} هشدار بررسی‌نشده</a>
+    {% endif %}
   </div>
 </section>
 {% endif %}

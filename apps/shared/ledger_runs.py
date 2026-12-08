@@ -12,7 +12,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from .backup import FORMAT_VERSION
-from .models import LedgerCheckRun
+from .ledger_notices import notice_payload
+from .models import LedgerCheckRun, LedgerNotice
 from .reconciliation import findings
 
 RUN_MAX_AGE = timedelta(hours=26)
@@ -88,27 +89,47 @@ def run_reconciliation(*, record=False, verify_backup=False, now=None):
     day = timezone.localdate(now)
     # A backup archive can be large. Read it outside the database transaction.
     backup = check_latest_backup(now) if verify_backup else BackupHealth("not_checked")
+    notice = None
     if record:
         with transaction.atomic():
-            run, _ = LedgerCheckRun.objects.select_for_update().get_or_create(day=day, defaults={"checked_at": now})
+            run, created = LedgerCheckRun.objects.select_for_update().get_or_create(
+                day=day, defaults={"checked_at": now},
+            )
             if run.checked_at > now:
                 # A delayed concurrent process must not replace a newer snapshot.
                 now = run.checked_at
                 rows = run.findings
                 backup = BackupHealth(run.backup_status, run.backup_created_at)
             else:
+                prior_run = LedgerCheckRun.objects.filter(day__lt=day).first() if created else run
+                prior_backup = LedgerCheckRun.objects.filter(day__lte=day).exclude(
+                    backup_status="not_checked",
+                ).first() if verify_backup else None
                 rows = [asdict(item) for item in findings()]
+                notice = notice_payload(
+                    prior_run.findings if prior_run else [], rows,
+                    old_backup=prior_backup.backup_status if prior_backup else "not_checked",
+                    new_backup=backup.status,
+                )
                 run.checked_at = now
                 run.findings = rows
-                run.backup_status = backup.status
-                run.backup_created_at = backup.created_at
-                run.save(update_fields=["checked_at", "findings", "backup_status", "backup_created_at", "updated_at"])
+                if verify_backup:
+                    run.backup_status = backup.status
+                    run.backup_created_at = backup.created_at
+                    run.backup_checked_at = now
+                run.save(update_fields=[
+                    "checked_at", "findings", "backup_status", "backup_created_at",
+                    "backup_checked_at", "updated_at",
+                ])
+                if notice is not None:
+                    LedgerNotice.objects.create(day=run, observed_at=now, payload=notice)
     else:
         rows = [asdict(item) for item in findings()]
     prior = LedgerCheckRun.objects.filter(day__lt=day).first() if record else None
     return {
         "checked_at": now.isoformat(),
         "recorded": record,
+        "new_notice": notice,
         "findings": rows,
         "backup": backup.as_json(),
         "changes": snapshot_changes(rows, prior.findings if prior else None),

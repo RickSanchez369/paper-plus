@@ -236,6 +236,24 @@ class LedgerCheckRun(BaseModel):
     findings = models.JSONField(default=list)
     backup_status = models.CharField(max_length=16, default="not_checked")
     backup_created_at = models.DateTimeField(null=True, blank=True)
+    backup_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-day"]
+
+
+
+class LedgerNotice(BaseModel):
+    """In-app operational change notice; never sends a message or edits an account."""
+
+    day = models.ForeignKey(LedgerCheckRun, on_delete=models.PROTECT, related_name="notices")
+    observed_at = models.DateTimeField()
+    payload = models.JSONField(default=dict)
+    acknowledged_at = models.DateTimeField(null=True, blank=True)
+    acknowledged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+    )
+
+    class Meta:
+        ordering = ["-observed_at", "-pk"]
+        indexes = [models.Index(fields=["acknowledged_at", "-observed_at"], name="ledger_notice_unread_idx")]
